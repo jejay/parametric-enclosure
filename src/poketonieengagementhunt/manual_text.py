@@ -14,6 +14,7 @@ PIN_THROUGH = _TOWER_Y0 - P.SPRING_SLOT / 2                    # ... and is thro
 PIN_PRESS = P.SLEEVE_BLIND - P.SLEEVE_LEAD                      # length of the press fit in the sleeve
 HORN_REST_SIDE = "right" if P.HORN_REST_DEG < 0 else "left"      # of straight ahead, seen from above with the button in front
 HORN_RELEASE_SIDE = "right" if P.HORN_RELEASE_DEG < 0 else "left"
+HORN_TURN = "counterclockwise" if P.HORN_RELEASE_DEG > P.HORN_REST_DEG else "clockwise"   # rest to release, seen from above
 HOOK_PLAY_MM = math.floor(P.HOOK_SIDE_PLAY)                     # what the play of the hinge lets the front of the lid move, in round numbers
 RING_UNDER_MM = P.RING_SLOT_DEPTH - P.DECK_T - P.RPAWL_PLAY - P.RPAWL_T   # room under the finger of the ring pawl, above the bottom of the slot
 KNOB_PULL_MM = 2 * P.RPAWL_KNOB_R * math.sin(math.radians(P.RPAWL_RELEASE_DEG) / 2)   # how far the knob of the ring pawl is pulled to free the ring
@@ -467,13 +468,13 @@ def manual_markdown(items, nums, printed) -> str:
     a("")
     a("![latch locked](img/latch_locked.png)")
     a("")
-    a("*The latch seen from above with the deck removed, locked. The pawl (yellow) lies over the tooth of the lid hook (red). The servo arm rests clear of the pawl's post.*")
+    a(f"*The latch seen straight from above with the deck removed, at rest: the lid is latched. The front of the ball is on the right, its left side at the top. The pawl (yellow) lies over the tooth of the lid hook (red). The servo arm rests clear of the pawl's post, {abs(P.HORN_REST_DEG):.0f}° to the {HORN_REST_SIDE} of straight ahead (dashed line).*")
     a("")
     a("![latch released](img/latch_released.png)")
     a("")
-    a("*Released: the servo arm has pushed the post, the pawl has turned and its nose has left the tooth.*")
+    a(f"*Released: the servo arm has turned {HORN_TURN} to {abs(P.HORN_RELEASE_DEG):.0f}° to the {HORN_RELEASE_SIDE} of straight ahead and has pushed the post; the pawl has turned and its nose has left the tooth.*")
     a("")
-    a(f"1. **Set the horn.** With the stage off and the servo commanded to its rest pulse, push the trimmed horn onto the shaft pointing about {abs(P.HORN_REST_DEG):.0f}° to the {HORN_REST_SIDE} of straight ahead (towards {'-Y' if P.HORN_REST_DEG < 0 else '+Y'}), and fit its screw. At the release pulse it should point about {abs(P.HORN_RELEASE_DEG):.0f}° to the {HORN_RELEASE_SIDE} of straight ahead: it sweeps {P.HORN_RELEASE_DEG - P.HORN_REST_DEG:.0f}° and turns the pawl by about {P.PAWL_RELEASE_DEG:.0f}°. Store both pulse widths in the firmware; never command a position beyond them.")
+    a(f"1. **Set the horn.** Straight ahead is the direction from the shaft of the servo to the front of the ball, towards the speaker baffle, at a right angle to the long side of the servo; the two pictures above show it as a dashed line. Hold the chassis as they do, with the baffle on your right. With the stage off and the servo commanded to its rest pulse, push the trimmed horn onto the shaft pointing about {abs(P.HORN_REST_DEG):.0f}° to the {HORN_REST_SIDE} of straight ahead (towards {'-Y' if P.HORN_REST_DEG < 0 else '+Y'}), as in the first picture, and fit its screw. The teeth of the shaft are 17 to 18° apart: take the nearest one and correct the remainder with the pulse width. At the release pulse it should point about {abs(P.HORN_RELEASE_DEG):.0f}° to the {HORN_RELEASE_SIDE} of straight ahead: it sweeps {P.HORN_RELEASE_DEG - P.HORN_REST_DEG:.0f}° and turns the pawl by about {P.PAWL_RELEASE_DEG:.0f}°. Store both pulse widths in the firmware; never command a position beyond them.")
     a(f"2. **Test the latch with the stage on and the lid open.** Look down into the slot of the hook. At rest the nose of the pawl shows in one half of the slot, the half on the right-hand side of the ball (-Y). Command release: the nose must swing out of sight, well beyond the edge of the slot, and the pawl must not yet stand against anything: it could turn {P.PAWL_FREE_DEG - P.PAWL_RELEASE_DEG:.0f}° further. A servo that stops a few degrees short still frees the hook; one that leaves part of the nose visible in the slot does not turn far enough. Command rest: the pawl must return against its stop pin by its own spring.")
     a(f"3. **Test the opening.** Close the lid (press until it clicks) and command release. The lid must open fully. Repeat twenty times, and half of these times close the lid carelessly: pushed to one side, or pressed down at one edge only. It must latch and open all the same. Then tilt the device about 30° to the left and to the right and release it once in each position: the lid then hangs to one side in its hinge.")
     a("4. **Test the emergency opening** described below, so that you know the feel of it.")

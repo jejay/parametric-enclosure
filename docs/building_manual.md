@@ -321,13 +321,13 @@ Parts: **43** Engagement ring (EU 49)
 
 ![latch locked](img/latch_locked.png)
 
-*The latch seen from above with the deck removed, locked. The pawl (yellow) lies over the tooth of the lid hook (red). The servo arm rests clear of the pawl's post.*
+*The latch seen straight from above with the deck removed, at rest: the lid is latched. The front of the ball is on the right, its left side at the top. The pawl (yellow) lies over the tooth of the lid hook (red). The servo arm rests clear of the pawl's post, 35° to the right of straight ahead (dashed line).*
 
 ![latch released](img/latch_released.png)
 
-*Released: the servo arm has pushed the post, the pawl has turned and its nose has left the tooth.*
+*Released: the servo arm has turned counterclockwise to 6° to the left of straight ahead and has pushed the post; the pawl has turned and its nose has left the tooth.*
 
-1. **Set the horn.** With the stage off and the servo commanded to its rest pulse, push the trimmed horn onto the shaft pointing about 35° to the right of straight ahead (towards -Y), and fit its screw. At the release pulse it should point about 6° to the left of straight ahead: it sweeps 41° and turns the pawl by about 44°. Store both pulse widths in the firmware; never command a position beyond them.
+1. **Set the horn.** Straight ahead is the direction from the shaft of the servo to the front of the ball, towards the speaker baffle, at a right angle to the long side of the servo; the two pictures above show it as a dashed line. Hold the chassis as they do, with the baffle on your right. With the stage off and the servo commanded to its rest pulse, push the trimmed horn onto the shaft pointing about 35° to the right of straight ahead (towards -Y), as in the first picture, and fit its screw. The teeth of the shaft are 17 to 18° apart: take the nearest one and correct the remainder with the pulse width. At the release pulse it should point about 6° to the left of straight ahead: it sweeps 41° and turns the pawl by about 44°. Store both pulse widths in the firmware; never command a position beyond them.
 2. **Test the latch with the stage on and the lid open.** Look down into the slot of the hook. At rest the nose of the pawl shows in one half of the slot, the half on the right-hand side of the ball (-Y). Command release: the nose must swing out of sight, well beyond the edge of the slot, and the pawl must not yet stand against anything: it could turn 10° further. A servo that stops a few degrees short still frees the hook; one that leaves part of the nose visible in the slot does not turn far enough. Command rest: the pawl must return against its stop pin by its own spring.
 3. **Test the opening.** Close the lid (press until it clicks) and command release. The lid must open fully. Repeat twenty times, and half of these times close the lid carelessly: pushed to one side, or pressed down at one edge only. It must latch and open all the same. Then tilt the device about 30° to the left and to the right and release it once in each position: the lid then hangs to one side in its hinge.
 4. **Test the emergency opening** described below, so that you know the feel of it.

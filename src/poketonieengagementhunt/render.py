@@ -151,6 +151,7 @@ class Camera:
     target: Sequence[float] | None = None
     zoom: float = 1.0
     parallel: bool = True
+    up: Sequence[float] = (0.0, 0.0, 1.0)   # must not be parallel to the look direction
 
     def direction(self) -> tuple[float, float, float]:
         a, e = math.radians(self.azimuth), math.radians(self.elevation)
@@ -238,7 +239,7 @@ def render(
     dist = max(diag, 1.0) * 2.2
     cam.SetFocalPoint(*centre)
     cam.SetPosition(centre[0] + d[0] * dist, centre[1] + d[1] * dist, centre[2] + d[2] * dist)
-    cam.SetViewUp(0, 0, 1)
+    cam.SetViewUp(*camera.up)
     ren.ResetCamera()
     cam.Zoom(camera.zoom * 1.15)
     ren.ResetCameraClippingRange()

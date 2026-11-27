@@ -18,7 +18,7 @@ from . import parts_base as B
 from . import parts_core as K
 from . import parts_shell as S
 from . import render as R
-from .manual_text import BOM_NOTES, STEPS, manual_markdown
+from .manual_text import BOM_NOTES, HORN_RELEASE_SIDE, HORN_REST_SIDE, STEPS, manual_markdown
 
 SIZE = (1600, 1200)
 
@@ -165,22 +165,101 @@ def _zoomed(sc: R.Scene, p: Path, az: float, el: float, zoom: float, size=(1400,
     R.render(sc, p, R.Camera(azimuth=az, elevation=el, zoom=zoom), size=size)
 
 
-def render_details(img: Path) -> list[Path]:
+def _dashed(draw, p0, p1, fill, width: int = 4, dash: float = 16.0, gap: float = 11.0) -> None:
+    n = math.dist(p0, p1)
+    ux, uy = (p1[0] - p0[0]) / n, (p1[1] - p0[1]) / n
+    s = 0.0
+    while s < n:
+        e = min(s + dash, n)
+        draw.line([(p0[0] + ux * s, p0[1] + uy * s), (p0[0] + ux * e, p0[1] + uy * e)], fill=fill, width=width)
+        s += dash + gap
+
+
+def _plate(draw, xy, text: str, fill, font) -> None:
+    """Text on a white plate, so that it stays readable over the parts."""
+    x0, y0, x1, y1 = draw.textbbox(xy, text, font=font, anchor="lm")
+    draw.rectangle([x0 - 8, y0 - 6, x1 + 8, y1 + 6], fill=(255, 255, 255), outline=fill, width=2)
+    draw.text(xy, text, fill=fill, font=font, anchor="lm")
+
+
+def render_latch_view(p: Path, title: str, sub: str, horn_deg: float, pose: dict, colour: tuple[int, int, int]) -> None:
+    """The latch seen straight from above with the deck removed.
+
+    The front of the ball is on the right and its left side (+Y) at the top.
+    The direction of the servo arm is drawn against straight ahead, and the
+    angle between the two is marked, so that the arm can be set by the picture.
+    """
+    from PIL import Image, ImageDraw
+
+    w, h, head, foot = 1300, 1100, 150, 120
+    reach = 24.0   # length of the two guide lines, mm
+    dark = (40, 40, 40)
+    it = A.by_key(A.build(**pose))
+    sc = R.Scene()
+    region = g.box(0, 44, -24, 24, P.SERVO_BASE_Z + 14, P.Z_DECK - P.DECK_T - 0.2)
+    for key in ("servo", "horn", "pawl", "pawl_spring", "pawl_screw"):
+        sc.add(it[key].bodies)
+    sc.add(R.clip(it["stage"].bodies, region), opacity=0.35)
+    sc.add(R.clip(it["lid"].bodies, g.box(30, 40, -6, 6, 14, P.Z_DECK - P.DECK_T - 0.2)))
+    sc.add(R.clip(it["chassis"].bodies, g.box(0, 44, -24, 24, P.SERVO_BASE_Z + 10, 30)), opacity=0.5)
+    z = P.SERVO_BASE_Z + P.SG90_ARM_Z1
+    a = math.radians(horn_deg)
+    anchors = {
+        "c": (P.SERVO_X, P.SERVO_Y, z),
+        "ahead": (P.SERVO_X + reach, P.SERVO_Y, z),
+        "horn": (P.SERVO_X + reach * math.cos(a), P.SERVO_Y + reach * math.sin(a), z),
+    }
+    px = R.render(sc, p, R.Camera(azimuth=-90, elevation=90, zoom=1.25, up=(0.0, 1.0, 0.0)), size=(w, h), anchors=anchors)
+
+    im = Image.new("RGB", (w, head + h + foot), (255, 255, 255))
+    im.paste(Image.open(p).convert("RGB"), (0, head))
+    d = ImageDraw.Draw(im)
+    c, ahead, horn = ((x, y + head) for x, y in (px["c"], px["ahead"], px["horn"]))
+    scale = math.dist(c, ahead) / reach   # pixels per mm
+
+    _dashed(d, c, ahead, dark)
+    d.line([c, horn], fill=colour, width=6)
+    r = 19.0 * scale
+    box = [c[0] - r, c[1] - r, c[0] + r, c[1] + r]
+    # Pillow counts arc angles clockwise from "to the right"; the model counts them the other way
+    if horn_deg < 0:
+        d.arc(box, 0, -horn_deg, fill=colour, width=6)
+    else:
+        d.arc(box, 360 - horn_deg, 360, fill=colour, width=6)
+    d.ellipse([c[0] - 8, c[1] - 8, c[0] + 8, c[1] + 8], fill=dark)
+    mid = math.radians(-horn_deg / 2)
+    rl = (reach + 1.5) * scale
+    _plate(d, (c[0] + rl * math.cos(mid), c[1] + rl * math.sin(mid)), f"{abs(horn_deg):.0f}°", colour, R._font(46))
+    side = -1 if horn_deg < 0 else 1   # the text goes on the side away from the arm
+    _plate(d, (c[0] + 9.0 * scale, c[1] + side * 34), "straight ahead", dark, R._font(26))
+
+    d.text((36, 18), title, fill=colour, font=R._font(78))
+    d.text((40, 106), sub, fill=dark, font=R._font(30))
+    y = head + h + 12
+    d.text((36, y), "↑ left side of the ball: shaft end of the servo", fill=dark, font=R._font(28))
+    d.text((36, y + 42), "↓ right side of the ball: the servo body runs this way", fill=dark, font=R._font(28))
+    d.text((w - 36, y), "FRONT of the ball →", fill=dark, font=R._font(30), anchor="ra")
+    d.text((w - 36, y + 42), "(speaker baffle, button)", fill=dark, font=R._font(28), anchor="ra")
+    im.save(p)
+
+
+def render_latch_views(img: Path) -> list[Path]:
+    """The two pictures of the latch for the commissioning: arm at rest and at release."""
     out = []
-    # --- latch, seen from above with the deck removed ---------------------------
-    for name, pose in (("latch_locked.png", dict()), ("latch_released.png", dict(pawl_deg=P.PAWL_RELEASE_DEG, horn_deg=P.HORN_RELEASE_DEG))):
-        items = A.build(**pose)
-        it = A.by_key(items)
-        sc = R.Scene()
-        region = g.box(0, 44, -24, 24, P.SERVO_BASE_Z + 14, P.Z_DECK - P.DECK_T - 0.2)
-        for key in ("servo", "horn", "pawl", "pawl_spring", "pawl_screw"):
-            sc.add(it[key].bodies)
-        sc.add(R.clip(it["stage"].bodies, region), opacity=0.35)
-        sc.add(R.clip(it["lid"].bodies, g.box(30, 40, -6, 6, 14, P.Z_DECK - P.DECK_T - 0.2)))
-        sc.add(R.clip(it["chassis"].bodies, g.box(0, 44, -24, 24, P.SERVO_BASE_Z + 10, 30)), opacity=0.5)
+    rest, rel = P.HORN_REST_DEG, P.HORN_RELEASE_DEG
+    views = (
+        ("latch_locked.png", "REST", f"lid latched: arm {abs(rest):.0f}° to the {HORN_REST_SIDE} of straight ahead", rest, dict(), (200, 60, 0)),
+        ("latch_released.png", "RELEASE", f"lid opens: arm {abs(rel):.0f}° to the {HORN_RELEASE_SIDE} of straight ahead", rel, dict(pawl_deg=P.PAWL_RELEASE_DEG, horn_deg=rel), (0, 120, 60)),
+    )
+    for name, title, sub, deg, pose, colour in views:
         p = img / name
-        _zoomed(sc, p, -90, 78, 1.0)
+        render_latch_view(p, title, sub, deg, pose, colour)
         out.append(p)
+    return out
+
+
+def render_details(img: Path) -> list[Path]:
+    out = render_latch_views(img)
     # --- emergency opening: section along the paper-clip path -----------------
     items = A.build()
     it = A.by_key(items)
