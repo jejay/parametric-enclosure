@@ -1,0 +1,10 @@
+# Partitions of the ball (16 MB flash). nvs and otadata sit where the core's
+# default 16 MB table has them, so stored values (servo rest, boot record,
+# volume) survive the change. The firmware gets 3 MB; the rest holds the
+# audio image (tools/make_audio_image.py), written separately with esptool,
+# so a firmware upload never touches the recordings.
+# Name,   Type, SubType, Offset,   Size
+nvs,      data, nvs,     0x9000,   0x5000
+otadata,  data, ota,     0xe000,   0x2000
+app0,     app,  ota_0,   0x10000,  0x300000
+audio,    data, 0x40,    0x310000, 0xCF0000

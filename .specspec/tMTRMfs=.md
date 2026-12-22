@@ -7,10 +7,12 @@ parents:
 ---
 # ESP32-S3 with Bluetooth LE and 16 MB of flash
 
-A Seeed XIAO ESP32-S3 Plus runs the device. The phone connects over Bluetooth LE, computes its own GPS distance to the next hiding place and sends only a blink pattern, a clip number or the open command. The recorded messages are MP3 files in the controller's flash and play without any phone once a figure on the grass has woken it.
+A Seeed XIAO ESP32-S3 Plus runs the device. The recorded messages are MP3 files in the controller's flash and play without any phone once a figure on the grass has woken it. Its Bluetooth LE radio only broadcasts the battery level.
 
-Firmware and app stay out of scope for now. That the hardware suffices is argued in research/07_firmware_app_feasibility.md and fixed in docs/electronics.md: pin map, power sequence and storage layout.
+The flash is split into 3 MB for the firmware and a raw partition of 13.5 MB for the messages, about 9 minutes at 192 kbit/s. The messages are written over USB once and survive every firmware upload. The decoder that comes with the ESP32 core plays them, so audio needs neither an extra library nor PSRAM.
 
-Live audio from the phone is not possible with this chip. Hints are stored clips.
+Between uses the controller sleeps. The hall switch wakes it for a figure, its own timer every 30 minutes for the battery broadcast.
 
-Origin: agent conclusion.
+Live audio from the phone is not possible with this chip.
+
+Origin: agent conclusion (research/07_firmware_app_feasibility.md, docs/electronics.md), revised in December 2026 to what the first ball ran: messages written over USB into a raw partition instead of uploaded over Bluetooth into LittleFS, and Bluetooth reduced to the battery broadcast once the phone no longer controls the ball.

@@ -1,17 +1,20 @@
 # Poké Ball in the tall grass, for the Tonie hunt
 
-A 100 mm Poké Ball with a tongue of tall grass in front of it. It speaks, reads a Tonie figure that is stood on the grass in front of it, signals closeness with its glowing button and, on a command from the phone, jumps open to present an engagement ring.
+A 100 mm Poké Ball with a tongue of tall grass in front of it. A Tonie figure stood on the grass makes it play that figure's message, with its button glowing in the figure's colour. After the message of the Pikachu figure it jumps open and presents an engagement ring.
 
 ![closed, with a Tonie](docs/img/hero_tonie.png)
 
-This repository holds the hardware design: research, a parametric CAD model, a geometry verification suite and the building manual. Firmware and phone app are not written yet; `docs/electronics.md` shows that the hardware can carry them.
+This repository holds the hardware design (research, a parametric CAD model, a geometry verification suite and the building manual) and the software: the firmware of the ball and a small phone app that shows its battery. A complete ball has been built from it and used.
 
 ## Where things are
 
 | Path | Content |
 | --- | --- |
 | `docs/building_manual.md` | bill of materials, print settings, twelve assembly steps with renderings, exploded view, commissioning, emergency opening |
-| `docs/electronics.md` | block diagram, schematic with every pad of every board, power rails, net list, pin map, harness to the grass tongue, behaviour the firmware must respect |
+| `docs/electronics.md` | block diagram, schematic with every pad of every board, power rails, net list, pin map, harness to the grass tongue, behaviour of the firmware |
+| `firmware/ball/` | the firmware of the ball (Arduino, ESP32-S3) and its README: flashing, messages, registering the figures, console |
+| `android/ball_battery/` | an Android app that shows the battery of the ball from its Bluetooth broadcast |
+| `tools/` | demo jingles, the audio image for the ball's flash, export of Tenacity/Audacity projects, a serial logger |
 | `docs/verification.md` | result of every geometry check (watertightness, fit, clearances, motion, grass tongue, physics) |
 | `research/` | ten research notes with sources, including the candidates that were rejected; start with `research/README.md` |
 | `export/stl/` | the 16 printed parts, already in print orientation, and test pieces for the M2 pilot holes, the heat-set inserts and the two fits of the hinge pins |
@@ -30,6 +33,14 @@ uv run poketonieengagementhunt schematic # electronics schematic -> docs/img/sch
 ```
 
 Change a value in `src/poketonieengagementhunt/params.py` (for example the ring dimensions, or the values marked `MEASURE` once the parts have arrived) and run `all`. The checks fail loudly if the change makes parts collide.
+
+## Software
+
+- **Firmware** (`firmware/ball/`). Every figure plays its own message once, all the way through, with the button lit in its colour while it plays; lifting the figure does not stop it. 100 ms after the Pikachu figure's message the servo releases the latch and the lid jumps open. A figure plays again after it has been off the spot for 2 s. Between uses the ball sleeps; a figure's magnet wakes it through the hall switch, and every 30 min it wakes by itself to broadcast its battery level. Pins as in `docs/electronics.md`.
+- **Messages.** MP3 files in a flash partition of their own, written once over USB. The repository has no recordings: `tools/make_demo_clips.py` synthesises four short jingles, one per figure, so that a new ball can be tried at once. Your own recordings go through `tools/make_audio_image.py`, which prepares them for the small speaker.
+- **Phone app** (`android/ball_battery/`). Shows the battery as the ball broadcasts it over Bluetooth LE: the newest readings and the one from about an hour ago. It only listens; nothing on the phone controls the ball.
+
+`firmware/ball/README.md` takes a new ball from flashing to the registered figures.
 
 ## Revisions
 
@@ -135,12 +146,20 @@ Change a value in `src/poketonieengagementhunt/params.py` (for example the ring 
 - Besides: which hole of the spring sleeve holds the hinge pins has to be found by trying. The sleeve is exported with blind holes of 1.85, 1.90, 1.95, 2.00 and 2.05 mm, and every sleeve file carries its sizes in its name: `sleeve_4_0_hole_1_95.stl` is 4.0 mm outside with holes of 1.95 mm. That file was `sleeve.stl` before, `sleeve_4_0_hole_2_05.stl` was `sleeve_2_05.stl`, and `sleeve_4_5_hole_1_95.stl` was `sleeve_4_5.stl`. Section 3 of the building manual says how the size is found. Printed, the sleeves of 1.90 and 1.85 mm took no pin, and the older sleeve with a through hole of 2.30 mm let the pins slide. Sleeves are printed several at once, because a single one stays too hot.
 - Besides: `docs/electronics.md` has a schematic that shows every pad of every board, drawn by `uv run poketonieengagementhunt schematic`. Drawing it showed two resistors that did not do their work: the boost converter and the amplifier board each carry a pull-up of their own, so the pull-downs on the 5 V enable and on the amplifier shutdown have to be 4.7 kOhm, not 100 kOhm. With 100 kOhm the 5 V rail would have been on whenever the controller did not drive the pin. On the list of small parts: two resistors of 4.7 kOhm in place of two of the three of 100 kOhm, and the capacitor of 220-470 µF at the input of the boost converter, which the list had left out.
 
+**Revision 14.** The software, as the first complete ball ran it:
+
+- `firmware/ball` plays one message per figure from the controller's flash, lights the button in the figure's colour while the message plays, and opens the lid after the Pikachu figure's message. It sleeps between uses, wakes by the hall switch or by its own timer, and broadcasts the battery level over Bluetooth LE. `android/ball_battery` shows that level.
+- The phone no longer controls the ball. The plan of a hunt run from the phone (closeness signal by blinking, hints started by the app, the open command) was not built; the hunt was run by hand, and the Pikachu figure opens the lid. README, manual, `docs/electronics.md` and the specification say so now.
+- The messages are MP3 at 192 kbit/s in a raw flash partition of 13.5 MB, written over USB, not uploaded over Bluetooth into LittleFS as planned. The repository carries synthesised demo jingles instead of recordings.
+- Nothing has to be printed or bought, and the wiring is unchanged.
+
 ## State of the design
 
 - 117 of 117 geometry checks pass. All 15 printed parts are valid and watertight; the closed assembly of 43 items has no collisions; the lid has been swept through its 95° travel in 39 positions without contact; latch, ring pawl, emergency opening and the assembly sequence are checked the same way, including the paths of the hinge pins and the lock pin, the reach of screwdriver and pliers at the hinge and of the hex key for the screws inside the core. The checks also confirm that the hinge towers enclose their pins all round, that the sleeve keeps the pins, that the spring's forward leg can be lifted onto its pin, and how much plastic the feet of that pin have round its hole.
 - The same is checked for a lid that is not where the model has it: grown by 0.2 mm, askew by the ±1.75° its hinge allows, with its hook up to 2.9 mm beside its place. Nothing closes in on it over the first 8° and nothing touches it from there to the stop; the latch lets go, holds, and closes again from every such position.
 - For the grass tongue the checks cover the seat of the ball on four pads, the flush underside, the reader pocket, the frame that holds the grass top, the hidden cable path, the clearance between a figure and the ball, the plain standing surface, where the grass stands and that it is not mirrored, the hidden ends of the turf screws, and the stance: the centre of gravity stays at least 24 mm inside the edge of the area on which ball and tongue stand.
-- Not provable in CAD, and therefore the first thing to do (building manual, section 2): read all four Pokémon Tonies with the blue PN5180 board under a 1.6 mm sheet, on wood and on metal, find the magnets in their feet, and see how far off the middle a figure may stand. The tag is a small rod somewhere above the foot. The magnets are assumed to be those of the classic Tonies; `docs/electronics.md` says what to do if they are not.
-- Also not provable in CAD: how the pilot holes for the M2 screws and the bores for the hinge pins come out of the printer, how firmly a hinge pin holds in the sleeve, which is all that keeps it in the hinge, and how tight the holes for the pin under the spring leg come out, which decides whether a foot stands that pin being pressed in. Print the test pieces first (building manual, sections 2 and 3). The device of revision 8 has been built as far as lid, latch and ring lock; the feet of revision 9 and the ring pawl of revisions 10 to 13 have not been printed.
+- Not provable in CAD, and therefore the first thing to do (building manual, section 2): read all four Pokémon Tonies with the blue PN5180 board under a 1.6 mm sheet, on wood and on metal, find the magnets in their feet, and see how far off the middle a figure may stand. On the first ball all four figures read, fresh from the box without a password, and the hall switch caught the Pikachu figure as it was put down; the margins were not measured.
+- What the first ball taught, not yet carried into the design: the cell's spring contacts and its thin leads had 0.25 to 0.5 Ohm, enough for the start of the servo to pull the battery voltage under the controller's limit; cleaning the contacts and shortening the leads cured it. A capacitor of 470 or 680 µF across the servo (C3) made the boost converter fail to start every time, and the ball ran without it. On that ball two pads of the XIAO broke, so its servo sat on another pad; the repository keeps the planned pins.
+- Also not provable in CAD: how the pilot holes for the M2 screws and the bores for the hinge pins come out of the printer, how firmly a hinge pin holds in the sleeve, which is all that keeps it in the hinge, and how tight the holes for the pin under the spring leg come out, which decides whether a foot stands that pin being pressed in. Print the test pieces first (building manual, sections 2 and 3). A complete ball has been built and used; which of the printed revisions after 8 it contains is not recorded here.
 - The checks of play take 0.2 mm per surface as what a printer may be off, and friction is not in them at all: a contact counts as harmless when it is a slope. Whether the pawl turns freely on its boss and comes back by its spring, and whether the lid scrapes in the pocket of the band, show on the printed parts only; the manual has a test for each (steps 9, 10 and 11, section 6).
 - Dimensions of some delivered parts, of the figures and of the ring are still assumptions. They are marked `MEASURE` in `params.py`. The foot of a figure (45 mm, measured on pictures) sets the width of the tongue beside a figure and the ground that is kept free of grass; the reader board sets the length of the tongue.
